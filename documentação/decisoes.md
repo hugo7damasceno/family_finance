@@ -30,6 +30,20 @@ Atualize este arquivo sempre que uma nova dúvida for respondida.
   Editar a receita atualiza o dízimo e a oferta; excluir a receita os exclui.
 - Dízimo padrão de 10% (configurável). Versículo de apoio: Malaquias 3:10.
 
+## Rendas extras
+
+- Nova origem de receita **"Renda extra"** (freela, bônus, venda, comissão), ao lado de salário, 13º, férias, restituição e outros.
+- Como toda receita, gera **dízimo e oferta** automaticamente, conforme o perfil de quem recebeu.
+- Ao lançar uma receita que não é salário, o app pergunta **o que fazer com o que sobra**:
+  - **Usar no orçamento do mês:** soma ao salário. Isso vale também quando o salário ainda não foi lançado: a estimativa do cadastro continua valendo e o extra soma a ela.
+  - **Guardar em um cofrinho:**
+    - cria uma transferência da conta onde o dinheiro entrou para o cofrinho, ligada à receita;
+    - o valor sugerido é todo o líquido, mas pode ser só uma parte (o resto fica no orçamento);
+    - o valor guardado sai do "Disponível para gastar" e, no casal, da contribuição ao fundo comum;
+    - a reserva do mês é calculada sobre o que sobra.
+- Excluir a receita exclui também a transferência para o cofrinho.
+- Para desfazer só a parte guardada, basta excluir a transferência.
+
 ## Conta conjunta
 
 Fluxo mensal:

@@ -273,9 +273,9 @@ export function Inicio() {
         <AcaoRapida para="/lancamentos" estado={{ novo: {} }} icone={Plus} rotulo="Novo lançamento" />
         <AcaoRapida
           para="/lancamentos"
-          estado={{ novo: { tipo: 'receita', origem_receita: 'decimo_terceiro', descricao: '13º salário' } }}
+          estado={{ novo: { tipo: 'receita', origem_receita: 'renda_extra' } }}
           icone={Gift}
-          rotulo="Lançar 13º, férias ou restituição"
+          rotulo="Lançar renda extra, 13º ou férias"
         />
         <AcaoRapida para="/parcelamentos" icone={CalendarClock} rotulo="Cadastrar compra parcelada" />
         <BotaoEmDesenvolvimento icone={Landmark} rotulo="Conectar banco (Open Finance)" />

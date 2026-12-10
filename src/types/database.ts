@@ -22,7 +22,7 @@ export interface Profile {
 }
 
 export type TipoLancamento = 'receita' | 'despesa' | 'transferencia'
-export type OrigemReceita = 'salario' | 'decimo_terceiro' | 'ferias' | 'restituicao' | 'outros'
+export type OrigemReceita = 'salario' | 'decimo_terceiro' | 'ferias' | 'restituicao' | 'renda_extra' | 'outros'
 
 export interface Categoria {
   id: string

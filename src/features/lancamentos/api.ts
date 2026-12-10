@@ -7,6 +7,7 @@ import type { Categoria, Escopo, Lancamento, OrigemReceita, TipoLancamento } fro
 
 export const ORIGENS_RECEITA: { valor: OrigemReceita; rotulo: string; categoria: string }[] = [
   { valor: 'salario', rotulo: 'Salário', categoria: 'Salário' },
+  { valor: 'renda_extra', rotulo: 'Renda extra (freela, bônus, venda…)', categoria: 'Renda extra' },
   { valor: 'decimo_terceiro', rotulo: '13º salário', categoria: '13º salário' },
   { valor: 'ferias', rotulo: 'Férias', categoria: 'Férias' },
   { valor: 'restituicao', rotulo: 'Restituição IR', categoria: 'Restituição IR' },
@@ -78,10 +79,15 @@ export function useSalvarLancamento() {
         household_id: profile?.household_id ?? null,
       }
       const consulta = id
-        ? supabase.from('lancamentos').update(registro).eq('id', id)
-        : supabase.from('lancamentos').insert({ ...registro, owner_id: user!.id })
-      const { error } = await consulta
+        ? supabase.from('lancamentos').update(registro).eq('id', id).select('id').single()
+        : supabase
+            .from('lancamentos')
+            .insert({ ...registro, owner_id: user!.id })
+            .select('id')
+            .single()
+      const { data, error } = await consulta
       if (error) throw error
+      return data.id as string
     },
     onSuccess: () => invalidarFinanceiro(qc),
   })
@@ -110,9 +116,7 @@ export function useAlternarPago() {
       await qc.cancelQueries({ queryKey: ['lancamentos'] })
       // Só listas: há consultas sob ['lancamentos'] que são objetos (resumo do fundo, saúde).
       qc.setQueriesData<unknown>({ queryKey: ['lancamentos'] }, (dados: unknown) =>
-        Array.isArray(dados)
-          ? (dados as Lancamento[]).map((l) => (l.id === id ? { ...l, pago } : l))
-          : dados,
+        Array.isArray(dados) ? (dados as Lancamento[]).map((l) => (l.id === id ? { ...l, pago } : l)) : dados,
       )
     },
     onSettled: () => invalidarFinanceiro(qc),

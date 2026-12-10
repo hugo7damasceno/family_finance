@@ -44,7 +44,7 @@ interface Entrada {
 
 /**
  * Regra do cliente (documentação/decisoes.md):
- * - Individual: (receitas − dízimo/oferta) − reserva − investimento − minhas despesas.
+ * - Individual: (receitas − dízimo/oferta − renda extra guardada) − reserva − investimento − minhas despesas.
  * - Conta conjunta: receitas de ambos menos dízimo/oferta formam o fundo comum.
  *   Do fundo saem as despesas da casa e a reserva; a sobra é dividida entre o casal.
  *   Da minha parte saem meu investimento e minhas despesas individuais.
@@ -55,6 +55,7 @@ export function calcularPlanoDoMes(e: Entrada): PlanoDoMes {
   const resumo: ResumoFundo = e.resumo ?? {
     receitas_cents: profile.renda_mensal_cents,
     contribuicoes_cents: 0,
+    alocado_cents: 0,
     estimado: true,
     fundo_cents: profile.renda_mensal_cents,
     fundo_estimado: true,
@@ -67,10 +68,13 @@ export function calcularPlanoDoMes(e: Entrada): PlanoDoMes {
     .filter((m) => m.escopo === 'individual' && m.owner_id === userId)
     .reduce((s, m) => s + m.valor_cents, 0)
   const investimento = profile.investe ? profile.investimento_mensal_cents : 0
-  const minhaLiquida = resumo.receitas_cents - resumo.contribuicoes_cents
+  // Renda extra guardada em cofrinho não entra no orçamento (nem no fundo do casal).
+  const alocado = resumo.alocado_cents ?? 0
+  const minhaLiquida = resumo.receitas_cents - resumo.contribuicoes_cents - alocado
   const linhas: LinhaPlano[] = [
     { rotulo: 'Minha renda líquida do mês', valor: resumo.receitas_cents, estimado: resumo.estimado },
     { rotulo: 'Dízimo e ofertas', valor: -resumo.contribuicoes_cents, estimado: resumo.estimado },
+    { rotulo: 'Renda extra guardada em cofrinhos', valor: -alocado },
   ]
 
   let orcamento: number
@@ -98,9 +102,18 @@ export function calcularPlanoDoMes(e: Entrada): PlanoDoMes {
     orcamento = minhaParte - investimento
     linhas.push(
       { rotulo: 'Minha contribuição ao fundo comum', valor: minhaLiquida, subtotal: true },
-      { rotulo: `Despesas da casa (minha parte de ${formatarFracao(fatia)})`, valor: -Math.round(despesasCasa * fatia) },
-      { rotulo: `Reserva do casal (${household.percentual_reserva}%, minha parte)`, valor: -Math.round(reserva * fatia) },
-      { rotulo: 'Ajuste da divisão entre o casal', valor: minhaParte - Math.round((minhaLiquida - (despesasCasa + reserva) * fatia)) },
+      {
+        rotulo: `Despesas da casa (minha parte de ${formatarFracao(fatia)})`,
+        valor: -Math.round(despesasCasa * fatia),
+      },
+      {
+        rotulo: `Reserva do casal (${household.percentual_reserva}%, minha parte)`,
+        valor: -Math.round(reserva * fatia),
+      },
+      {
+        rotulo: 'Ajuste da divisão entre o casal',
+        valor: minhaParte - Math.round(minhaLiquida - (despesasCasa + reserva) * fatia),
+      },
       { rotulo: 'Minha parte da sobra', valor: minhaParte, subtotal: true, estimado: resumo.fundo_estimado },
       { rotulo: 'Meu investimento', valor: -investimento },
       { rotulo: 'Minhas despesas individuais', valor: -gasto },

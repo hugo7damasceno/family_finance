@@ -1,12 +1,14 @@
 import { useState } from 'react'
-import { Repeat, Trash2 } from 'lucide-react'
+import { PiggyBank, Repeat, Trash2 } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '@/auth/auth-context'
 import { Button } from '@/components/ui/Button'
 import { Aviso } from '@/components/ui/Card'
 import { Escolha } from '@/components/ui/Escolha'
 import { Input, MoneyInput, Select } from '@/components/ui/Field'
 import { mesDaFatura, useCartoes } from '@/features/cartoes/api'
-import { useContasAtivas } from '@/features/contas/api'
+import { ehCofrinho, useContasAtivas, useTransferir } from '@/features/contas/api'
 import { useCriarParcelamento } from '@/features/parcelamentos/api'
 import { criarRecorrenciaDoLancamento } from '@/features/recorrencias/api'
 import { useTerceiros } from '@/features/terceiros/api'
@@ -14,15 +16,9 @@ import { cn } from '@/lib/cn'
 import { hojeISO, nomeDoMes } from '@/lib/datas'
 import { formatarBRL, percentual } from '@/lib/money'
 import { mensagemDeErro } from '@/lib/queries'
-import { traduzirErro } from '@/lib/supabase'
+import { supabase, traduzirErro } from '@/lib/supabase'
 import type { Escopo, Lancamento, OrigemReceita } from '@/types/database'
-import {
-  ORIGENS_RECEITA,
-  useCategorias,
-  useExcluirLancamento,
-  useSalvarLancamento,
-  type DadosLancamento,
-} from './api'
+import { ORIGENS_RECEITA, useCategorias, useExcluirLancamento, useSalvarLancamento, type DadosLancamento } from './api'
 
 interface Props {
   lancamento?: Lancamento
@@ -47,6 +43,11 @@ export function FormLancamento({ lancamento, inicial, onConcluir }: Props) {
   const salvar = useSalvarLancamento()
   const criarParcelamento = useCriarParcelamento()
   const excluir = useExcluirLancamento()
+  const transferir = useTransferir()
+  // Renda extra: o que fazer com o líquido (cofrinho ou orçamento do mês).
+  const [destinoExtra, setDestinoExtra] = useState<'orcamento' | 'cofrinho'>('orcamento')
+  const [cofrinhoId, setCofrinhoId] = useState('')
+  const [valorGuardar, setValorGuardar] = useState<number | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [confirmarExclusao, setConfirmarExclusao] = useState(false)
   const [numParcelas, setNumParcelas] = useState(1)
@@ -81,6 +82,26 @@ export function FormLancamento({ lancamento, inicial, onConcluir }: Props) {
   const reembolso = d.tipo === 'receita' && Boolean(d.terceiro_id)
   const deTerceiro = d.tipo === 'despesa' && Boolean(d.terceiro_id)
   const terceirosAtivos = terceiros.filter((t) => !t.arquivado || t.id === d.terceiro_id)
+  const cofrinhos = contas.filter(ehCofrinho)
+  // Pergunta "guardar em cofrinho?" para receitas que não são o salário.
+  const perguntaDestino =
+    !lancamento && d.tipo === 'receita' && !reembolso && d.origem_receita !== 'salario' && !repetir
+  const guardar = perguntaDestino && destinoExtra === 'cofrinho'
+
+  // Receita já existente: mostra se parte dela foi para um cofrinho.
+  const { data: alocacoes = [] } = useQuery({
+    queryKey: ['lancamentos', 'alocacoes', lancamento?.id],
+    enabled: lancamento?.tipo === 'receita',
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('lancamentos')
+        .select('id, valor_cents, conta_destino_id')
+        .eq('gerado_de_id', lancamento!.id)
+        .eq('tipo', 'transferencia')
+      if (error) throw error
+      return data as { id: string; valor_cents: number; conta_destino_id: string }[]
+    },
+  })
 
   const categoriasDoTipo = categorias.filter(
     (c) => c.tipo === d.tipo && !(d.tipo === 'despesa' && ['Dízimo', 'Oferta'].includes(c.nome) && !gerado),
@@ -109,6 +130,13 @@ export function FormLancamento({ lancamento, inicial, onConcluir }: Props) {
     if (d.valor_cents <= 0) return setErro('Informe um valor maior que zero.')
     if (d.tipo === 'despesa' && !d.categoria_id && !deTerceiro) return setErro('Escolha uma categoria.')
     if (parcelado && d.valor_cents < numParcelas) return setErro('Valor muito baixo para esse número de parcelas.')
+    if (guardar) {
+      if (!cofrinhoId) return setErro('Escolha o cofrinho.')
+      if (!d.conta_id) return setErro('Informe em qual conta o dinheiro entrou, para transferir ao cofrinho.')
+      if (d.conta_id === cofrinhoId) return setErro('A conta de entrada e o cofrinho precisam ser diferentes.')
+      if (valorAGuardar <= 0) return setErro('Informe quanto guardar.')
+      if (valorAGuardar > d.valor_cents) return setErro('O valor a guardar é maior que a receita.')
+    }
     const dados: DadosLancamento = {
       ...d,
       descricao: d.descricao.trim(),
@@ -149,7 +177,29 @@ export function FormLancamento({ lancamento, inicial, onConcluir }: Props) {
         )
         await salvar.mutateAsync({ dados: { ...dados, recorrencia_id: recorrenciaId } })
       } else {
-        await salvar.mutateAsync({ id: lancamento?.id, dados })
+        const receitaId = await salvar.mutateAsync({ id: lancamento?.id, dados })
+        if (guardar) {
+          const origem = contas.find((c) => c.id === dados.conta_id)
+          const destino = contas.find((c) => c.id === cofrinhoId)
+          try {
+            await transferir.mutateAsync({
+              conta_id: dados.conta_id!,
+              conta_destino_id: cofrinhoId,
+              valor_cents: valorAGuardar,
+              data: dados.data,
+              descricao: `Guardado em ${destino?.nome ?? 'cofrinho'} — ${dados.descricao}`,
+              escopo: origem?.escopo === 'casal' && destino?.escopo === 'casal' ? 'casal' : 'individual',
+              gerado_de_id: receitaId,
+            })
+          } catch (err) {
+            // A receita já foi salva: avisa sem perder o que deu certo.
+            setErro(
+              `A receita foi salva, mas não foi possível guardar no cofrinho (${traduzirErro(mensagemDeErro(err))}). ` +
+                'Use “Guardar” na tela de Contas e cofrinhos.',
+            )
+            return
+          }
+        }
       }
       onConcluir()
     } catch (err) {
@@ -173,6 +223,8 @@ export function FormLancamento({ lancamento, inicial, onConcluir }: Props) {
     d.tipo === 'receita' && profile?.dizimista ? percentual(d.valor_cents, profile.percentual_dizimo) : 0
   const ofertaPrevista =
     d.tipo === 'receita' && profile?.ofertante ? percentual(d.valor_cents, profile.percentual_oferta) : 0
+  const liquidoExtra = Math.max(0, d.valor_cents - dizimoPrevisto - ofertaPrevista)
+  const valorAGuardar = valorGuardar ?? liquidoExtra
 
   if (lancamento?.tipo === 'transferencia') {
     const nome = (id: string | null) => contas.find((c) => c.id === id)?.nome ?? '—'
@@ -346,7 +398,11 @@ export function FormLancamento({ lancamento, inicial, onConcluir }: Props) {
         <Select
           label="Compra de terceiro?"
           value={d.terceiro_id ?? ''}
-          bloqueio={parcela ? 'A pessoa vale para todas as parcelas. Para trocar, exclua o parcelamento e lance de novo.' : undefined}
+          bloqueio={
+            parcela
+              ? 'A pessoa vale para todas as parcelas. Para trocar, exclua o parcelamento e lance de novo.'
+              : undefined
+          }
           onChange={(e) => set('terceiro_id', e.target.value || null)}
           ajuda={
             deTerceiro
@@ -405,6 +461,73 @@ export function FormLancamento({ lancamento, inicial, onConcluir }: Props) {
         </Aviso>
       )}
 
+      {perguntaDestino && d.valor_cents > 0 && (
+        <div className="flex flex-col gap-3 rounded-xl border border-slate-200 p-3">
+          <Escolha<'orcamento' | 'cofrinho'>
+            legenda={`O que fazer com o que sobra (${formatarBRL(liquidoExtra)})?`}
+            valor={destinoExtra}
+            onChange={setDestinoExtra}
+            opcoes={[
+              {
+                valor: 'orcamento',
+                titulo: 'Usar no orçamento do mês',
+                descricao: 'Soma ao salário para pagar as despesas.',
+              },
+              {
+                valor: 'cofrinho',
+                titulo: 'Guardar em um cofrinho',
+                descricao: 'Sai do orçamento do mês e vai para o cofrinho escolhido.',
+              },
+            ]}
+          />
+          {guardar &&
+            (cofrinhos.length === 0 ? (
+              <Aviso tipo="atencao">
+                Você ainda não tem cofrinhos.{' '}
+                <Link to="/contas" className="font-semibold underline">
+                  Criar um cofrinho
+                </Link>
+              </Aviso>
+            ) : (
+              <>
+                <Select label="Cofrinho" value={cofrinhoId} onChange={(e) => setCofrinhoId(e.target.value)}>
+                  <option value="">Selecione…</option>
+                  {cofrinhos.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.icone ? `${c.icone} ` : ''}
+                      {c.nome}
+                    </option>
+                  ))}
+                </Select>
+                <MoneyInput
+                  label="Quanto guardar"
+                  valor={valorAGuardar}
+                  onChange={setValorGuardar}
+                  ajuda={
+                    valorAGuardar < liquidoExtra
+                      ? `O restante (${formatarBRL(liquidoExtra - valorAGuardar)}) fica no orçamento do mês.`
+                      : 'Todo o valor líquido, depois do dízimo e da oferta.'
+                  }
+                />
+                {!d.conta_id && (
+                  <p className="text-sm text-amber-800">
+                    Escolha em “Recebido em” a conta onde o dinheiro entrou: o valor sai dela para o cofrinho.
+                  </p>
+                )}
+              </>
+            ))}
+        </div>
+      )}
+
+      {alocacoes.length > 0 && (
+        <Aviso tipo="info">
+          <PiggyBank className="mr-1 inline size-4" aria-hidden />
+          {formatarBRL(alocacoes.reduce((s, a) => s + a.valor_cents, 0))} desta receita foi para{' '}
+          {alocacoes.map((a) => contas.find((c) => c.id === a.conta_destino_id)?.nome ?? 'um cofrinho').join(', ')}.
+          Para desfazer, exclua a transferência em Lançamentos (excluir a receita também a remove).
+        </Aviso>
+      )}
+
       {!lancamento && !parcelado && !deTerceiro && (
         <label className="flex items-center gap-3 text-sm font-medium text-slate-700">
           <input
@@ -452,12 +575,18 @@ export function FormLancamento({ lancamento, inicial, onConcluir }: Props) {
             {confirmarExclusao && 'Confirmar'}
           </Button>
         )}
-        <Button type="submit" className="flex-1" carregando={salvar.isPending || criarParcelamento.isPending || salvandoRecorrencia}>
+        <Button
+          type="submit"
+          className="flex-1"
+          carregando={salvar.isPending || criarParcelamento.isPending || salvandoRecorrencia}
+        >
           {parcelado ? `Criar ${numParcelas} parcelas` : 'Salvar'}
         </Button>
       </div>
       {confirmarExclusao && d.tipo === 'receita' && (
-        <p className="-mt-2 text-xs text-slate-500">O dízimo e a oferta gerados por esta receita também serão excluídos.</p>
+        <p className="-mt-2 text-xs text-slate-500">
+          O dízimo e a oferta gerados por esta receita também serão excluídos.
+        </p>
       )}
     </form>
   )

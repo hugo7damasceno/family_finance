@@ -101,6 +101,8 @@ export interface DadosTransferencia {
   descricao: string
   /** 'casal' quando as duas contas são do casal (o cônjuge também vê a transferência). */
   escopo: Escopo
+  /** Transferência criada a partir de uma receita (renda extra guardada num cofrinho). */
+  gerado_de_id?: string | null
 }
 
 export function useTransferir() {

@@ -55,6 +55,8 @@ export function useMovimentos(mesInicio: string, mesFim: string) {
 export interface ResumoFundo {
   receitas_cents: number
   contribuicoes_cents: number
+  /** Renda extra que mandei para cofrinhos neste mês (sai do orçamento e do fundo). */
+  alocado_cents: number
   /** true quando ainda não há receita lançada no mês e foi usada a renda do cadastro. */
   estimado: boolean
   fundo_cents: number

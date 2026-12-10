@@ -25,6 +25,7 @@ import { competencia, daFamilia, useMovimentos, useResumoFundo, type Movimento }
 import { ResumoCofrinhos } from '@/features/dashboard/ResumoCofrinhos'
 import { ResumoDespesas } from '@/features/dashboard/ResumoDespesas'
 import { ResumoTerceiros } from '@/features/terceiros/ResumoTerceiros'
+import { ResumoOrcamento } from '@/features/orcamento/ResumoOrcamento'
 import { CartaoSaude } from '@/features/saude/CartaoSaude'
 import { calcularPlanoDoMes } from '@/features/dashboard/calculo'
 import { DespesasPorCategoria } from '@/features/dashboard/DespesasPorCategoria'
@@ -54,7 +55,8 @@ export function Inicio() {
   const nomeCategoria = useMemo(() => new Map(categorias.map((c) => [c.id, c.nome])), [categorias])
   const categoriasFixas = useMemo(() => new Set(categorias.filter((c) => c.fixa).map((c) => c.id)), [categorias])
   const categoriasContribuicao = useMemo(
-    () => new Set(categorias.filter((c) => c.owner_id === null && ['Dízimo', 'Oferta'].includes(c.nome)).map((c) => c.id)),
+    () =>
+      new Set(categorias.filter((c) => c.owner_id === null && ['Dízimo', 'Oferta'].includes(c.nome)).map((c) => c.id)),
     [categorias],
   )
 
@@ -73,7 +75,11 @@ export function Inicio() {
 
   const todosComTerceiros = movimentos.data ?? []
   // Contas a pagar inclui compras de terceiros (estão na fatura); as estatísticas não.
-  const aPagar = contasAPagar(todosComTerceiros.filter((m) => competencia(m) === mes), cartoes, mes)
+  const aPagar = contasAPagar(
+    todosComTerceiros.filter((m) => competencia(m) === mes),
+    cartoes,
+    mes,
+  )
   const todos = todosComTerceiros.filter(daFamilia)
   const doMes = todos.filter((m) => competencia(m) === mes)
   const plano = calcularPlanoDoMes({
@@ -85,7 +91,9 @@ export function Inicio() {
     categoriasContribuicao,
   })
 
-  const saldoContas = contas.filter((c) => !c.arquivada && !ehCofrinho(c)).reduce((s, c) => s + (saldos?.get(c.id) ?? 0), 0)
+  const saldoContas = contas
+    .filter((c) => !c.arquivada && !ehCofrinho(c))
+    .reduce((s, c) => s + (saldos?.get(c.id) ?? 0), 0)
   const usoOrcamento = plano.orcamento > 0 ? Math.min(100, (plano.gasto / plano.orcamento) * 100) : 0
 
   const porCategoria = new Map<string, number>()
@@ -107,7 +115,6 @@ export function Inicio() {
     }
   })
 
-
   return (
     <>
       <Cabecalho titulo={`Olá, ${primeiroNome}!`} descricao={`Resumo de ${nomeDoMes(mes).toLowerCase()}`} />
@@ -126,7 +133,10 @@ export function Inicio() {
         <div className="flex items-start justify-between gap-3">
           <p className="text-sm text-brand-100">Disponível para gastar este mês</p>
           {plano.usaEstimativa && (
-            <span className="rounded-full bg-white/15 px-2 py-0.5 text-xs" title="Ainda não há receita lançada; usamos a renda do cadastro">
+            <span
+              className="rounded-full bg-white/15 px-2 py-0.5 text-xs"
+              title="Ainda não há receita lançada; usamos a renda do cadastro"
+            >
               estimativa
             </span>
           )}
@@ -136,7 +146,10 @@ export function Inicio() {
         </p>
         <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/20" aria-hidden>
           <div
-            className={cn('h-full rounded-full', usoOrcamento >= 100 ? 'bg-red-300' : usoOrcamento >= 80 ? 'bg-amber-300' : 'bg-brand-200')}
+            className={cn(
+              'h-full rounded-full',
+              usoOrcamento >= 100 ? 'bg-red-300' : usoOrcamento >= 80 ? 'bg-amber-300' : 'bg-brand-200',
+            )}
             style={{ width: `${usoOrcamento}%` }}
           />
         </div>
@@ -206,6 +219,7 @@ export function Inicio() {
       </div>
 
       <ResumoDespesas movimentos={doMes} categoriasFixas={categoriasFixas} />
+      <ResumoOrcamento />
       <ResumoTerceiros />
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -233,7 +247,12 @@ export function Inicio() {
                     )}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm text-slate-900">{c.descricao}</span>
-                      <span className={cn('flex items-center gap-1 text-xs', vencida ? 'font-medium text-red-600' : 'text-slate-500')}>
+                      <span
+                        className={cn(
+                          'flex items-center gap-1 text-xs',
+                          vencida ? 'font-medium text-red-600' : 'text-slate-500',
+                        )}
+                      >
                         {vencida && <AlertTriangle className="size-3" aria-hidden />}
                         {vencida ? 'Vencida em ' : 'Vence em '}
                         {rotuloDoDia(c.data)}
@@ -304,13 +323,20 @@ function contasAPagar(
     .map((m) => ({ chave: m.id, descricao: m.descricao, data: m.data, valor: m.valor_cents, cartao: false }))
 
   const porCartao = new Map<string, number>()
-  for (const m of pendentes) if (m.cartao_id) porCartao.set(m.cartao_id, (porCartao.get(m.cartao_id) ?? 0) + m.valor_cents)
+  for (const m of pendentes)
+    if (m.cartao_id) porCartao.set(m.cartao_id, (porCartao.get(m.cartao_id) ?? 0) + m.valor_cents)
   const [a, mm] = mes.split('-').map(Number)
   const ultimoDia = new Date(a, mm, 0).getDate()
   for (const [id, valor] of porCartao) {
     const c = cartoes.find((x) => x.id === id)
     const dia = String(Math.min(c?.dia_vencimento ?? ultimoDia, ultimoDia)).padStart(2, '0')
-    itens.push({ chave: `fatura-${id}`, descricao: `Fatura ${c?.nome ?? 'do cartão'}`, data: `${mes}-${dia}`, valor, cartao: true })
+    itens.push({
+      chave: `fatura-${id}`,
+      descricao: `Fatura ${c?.nome ?? 'do cartão'}`,
+      data: `${mes}-${dia}`,
+      valor,
+      cartao: true,
+    })
   }
   return itens.sort((x, y) => x.data.localeCompare(y.data))
 }

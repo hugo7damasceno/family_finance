@@ -16,7 +16,9 @@ const telas: Record<string, RouteObject['lazy']> = {
   '/': async () => ({ Component: (await import('@/pages/Inicio')).Inicio }),
   '/configuracoes': async () => ({ Component: (await import('@/pages/Configuracoes')).Configuracoes }),
   '/mais': async () => ({ Component: (await import('@/pages/Mais')).Mais }),
-  '/lancamentos': async () => ({ Component: (await import('@/features/lancamentos/PaginaLancamentos')).PaginaLancamentos }),
+  '/lancamentos': async () => ({
+    Component: (await import('@/features/lancamentos/PaginaLancamentos')).PaginaLancamentos,
+  }),
   '/contas': async () => ({ Component: (await import('@/features/contas/PaginaContas')).PaginaContas }),
   '/cartoes': async () => ({ Component: (await import('@/features/cartoes/PaginaCartoes')).PaginaCartoes }),
   '/parcelamentos': async () => ({
@@ -24,6 +26,7 @@ const telas: Record<string, RouteObject['lazy']> = {
   }),
   '/compras': async () => ({ Component: (await import('@/features/compras/PaginaCompras')).PaginaCompras }),
   '/compras/:id': async () => ({ Component: (await import('@/features/compras/PaginaCompras')).PaginaCompras }),
+  '/orcamento': async () => ({ Component: (await import('@/features/orcamento/PaginaOrcamento')).PaginaOrcamento }),
   '/terceiros': async () => ({ Component: (await import('@/features/terceiros/PaginaTerceiros')).PaginaTerceiros }),
   '/comparativos': async () => ({
     Component: (await import('@/features/comparativos/PaginaComparativos')).PaginaComparativos,
@@ -63,9 +66,7 @@ const router = createBrowserRouter([
                 element: <AppLayout />,
                 children: [
                   ...Object.entries(telas).map(([path, lazy]) => ({ path, lazy })),
-                  ...modulos
-                    .filter((m) => !(m.rota in telas))
-                    .map((m) => ({ path: m.rota, lazy: emConstrucao })),
+                  ...modulos.filter((m) => !(m.rota in telas)).map((m) => ({ path: m.rota, lazy: emConstrucao })),
                 ],
               },
             ],

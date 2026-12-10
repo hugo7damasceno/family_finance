@@ -3,6 +3,7 @@ import {
   BarChart3,
   CalendarHeart,
   CreditCard,
+  Gauge,
   Gem,
   Hammer,
   Home,
@@ -61,6 +62,13 @@ export const modulos: Modulo[] = [
     fase: 1,
   },
   {
+    rota: '/orcamento',
+    titulo: 'Orçamento',
+    descricao: 'Limite mensal por categoria, com aviso ao chegar perto',
+    icone: Gauge,
+    fase: 1,
+  },
+  {
     rota: '/comparativos',
     titulo: 'Comparativos',
     descricao: 'Despesas mês a mês e ano a ano, por categoria',
@@ -82,7 +90,13 @@ export const modulos: Modulo[] = [
     icone: Users,
     fase: 1,
   },
-  { rota: '/sonhos', titulo: 'Sonhos', descricao: 'Metas e conquistas: viagem, carro, móveis', icone: Sparkles, fase: 2 },
+  {
+    rota: '/sonhos',
+    titulo: 'Sonhos',
+    descricao: 'Metas e conquistas: viagem, carro, móveis',
+    icone: Sparkles,
+    fase: 2,
+  },
   {
     rota: '/investimentos',
     titulo: 'Investimentos',
@@ -106,5 +120,11 @@ export const modulos: Modulo[] = [
     somenteCasal: true,
   },
   { rota: '/patrimonio', titulo: 'Patrimônio', descricao: 'Evolução do patrimônio líquido', icone: Gem, fase: 3 },
-  { rota: '/configuracoes', titulo: 'Configurações', descricao: 'Perfil, conta conjunta e dados', icone: Settings, fase: 1 },
+  {
+    rota: '/configuracoes',
+    titulo: 'Configurações',
+    descricao: 'Perfil, conta conjunta e dados',
+    icone: Settings,
+    fase: 1,
+  },
 ]

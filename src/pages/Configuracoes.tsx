@@ -10,6 +10,7 @@ import { mensagemDeErro } from '@/lib/queries'
 import { supabase, traduzirErro } from '@/lib/supabase'
 import type { Household } from '@/types/database'
 import { formatarBRL } from '@/lib/money'
+import { LimparDados } from '@/features/configuracoes/LimparDados'
 
 export function Configuracoes() {
   const { profile, household, membros, user } = useAuth()
@@ -56,6 +57,8 @@ export function Configuracoes() {
           )}
           {household && <RegrasDoCasal key={household.id} household={household} />}
         </Card>
+
+        <LimparDados />
       </div>
     </>
   )
@@ -71,7 +74,8 @@ function RegrasDoCasal({ household }: { household: Household }) {
   const alterado = reserva !== household.percentual_reserva || divisao !== household.divisao_sobra
 
   async function salvar() {
-    if (reserva < 0 || reserva > 100) return setMensagem({ tipo: 'erro', texto: 'O percentual deve ficar entre 0 e 100.' })
+    if (reserva < 0 || reserva > 100)
+      return setMensagem({ tipo: 'erro', texto: 'O percentual deve ficar entre 0 e 100.' })
     setSalvando(true)
     setMensagem(null)
     const { error } = await supabase

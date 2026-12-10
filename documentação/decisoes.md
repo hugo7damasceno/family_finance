@@ -214,6 +214,37 @@ Nota de 0 a 100 (média ponderada de 5 indicadores). Na conta conjunta usa os to
   - Ainda não há envio automático (push ou WhatsApp sem abrir o app); isso depende de um servidor de notificações.
 - Pessoa com compras registradas não pode ser excluída, só arquivada, para manter o histórico.
 
+## Orçamento por categoria
+
+- Limite mensal por categoria de despesa. Vale todo mês até ser alterado. O mês pode ser navegado.
+- Na conta conjunta, cada limite é:
+  - **Da casa:** conta as despesas da casa lançadas pelos dois. Os dois veem e editam.
+  - **Meu:** conta só as minhas despesas individuais. Só eu vejo.
+- Conta por competência (cartão no mês da fatura), como o resto do painel.
+- Ficam fora: compras de terceiros, transferências, e dízimo/oferta (não podem ter limite, porque acompanham a renda).
+- **Status:**
+  - dentro do limite;
+  - perto do limite: a partir do percentual de alerta, que é 80% por padrão e configurável;
+  - passou do limite.
+  - Cada status tem cor, ícone e texto.
+- **Ritmo:** no mês corrente, avisa quando o gasto passa do esperado para o dia (proporcional aos dias corridos, com 10% de folga).
+- **Sugestão de limite:** média dos últimos 3 meses com gasto na categoria, arredondada para cima em R$ 10.
+- **"Gastos sem limite definido":** categorias com despesa no mês que ainda não têm orçamento, com um atalho para definir.
+- O painel inicial mostra as categorias perto ou acima do limite. O card só aparece quando há algum orçamento definido.
+
+## Limpar meus dados (Configurações)
+
+- Apaga tudo o que o usuário criou:
+  - lançamentos, contas, cofrinhos, cartões e pagamentos de fatura;
+  - parcelamentos, recorrências e terceiros;
+  - listas de compras, orçamentos e categorias próprias.
+- Mantém o login, o perfil/questionário e a conta conjunta.
+- **Dupla validação:**
+  1. tela explicando o que será apagado, com a opção de baixar uma cópia em JSON e a confirmação "Entendo que não pode ser recuperado";
+  2. digitar **APAGAR MEUS DADOS** e informar a **senha**. A senha é conferida no login e a frase é conferida de novo no banco.
+- No casal, os itens "da casa" criados pelo usuário também somem para o cônjuge (aviso na tela). O que o cônjuge criou não é apagado.
+- Excluir a conta (login) e desfazer a conta conjunta continuam previstos na Fase 3, junto com o relatório completo.
+
 ## Comparativos de despesas
 
 - Tela **Comparativos**, com duas visões:
@@ -246,6 +277,6 @@ Nota de 0 a 100 (média ponderada de 5 indicadores). Na conta conjunta usa os to
 ## Roadmap
 
 - **Fase 1:** autenticação, questionário, conta conjunta, contas, categorias, lançamentos, cartões, parcelamentos, recorrentes, dashboard, cofrinhos, saúde financeira, comparativos, terceiros e lista de compras ✅
-- **Fase 2:** rendas extras, orçamento por categoria, importação OFX, sonhos.
+- **Fase 2:** importação OFX, sonhos.
 - **Fase 3:** investimentos, projetos e empréstimos (amortização), datas comemorativas, patrimônio, relatórios e exclusão de conta com relatório.
 - **Fase 4:** integrações (Open Finance, nota fiscal, B3).

@@ -114,6 +114,13 @@ export interface Conta {
   icone: string | null
   /** Cofrinho: meta conquistada em */
   concluido_em: string | null
+  /** Cofrinho que representa um sonho (tela Sonhos). */
+  sonho: boolean
+  descricao: string | null
+  /** Sonho: 1 alta, 2 média, 3 baixa. */
+  prioridade: number
+  conquista_nota: string | null
+  conquista_valor_cents: number | null
   created_at: string
 }
 

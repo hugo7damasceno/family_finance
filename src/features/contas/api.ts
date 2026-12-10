@@ -59,6 +59,11 @@ export interface DadosConta {
   data_meta?: string | null
   icone?: string | null
   concluido_em?: string | null
+  sonho?: boolean
+  descricao?: string | null
+  prioridade?: number
+  conquista_nota?: string | null
+  conquista_valor_cents?: number | null
 }
 
 export function useSalvarConta() {

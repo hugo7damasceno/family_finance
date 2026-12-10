@@ -93,9 +93,9 @@ export const modulos: Modulo[] = [
   {
     rota: '/sonhos',
     titulo: 'Sonhos',
-    descricao: 'Metas e conquistas: viagem, carro, móveis',
+    descricao: 'Planeje viagem, carro, móveis… e celebre as conquistas',
     icone: Sparkles,
-    fase: 2,
+    fase: 1,
   },
   {
     rota: '/investimentos',

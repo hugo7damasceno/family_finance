@@ -27,6 +27,7 @@ const telas: Record<string, RouteObject['lazy']> = {
   '/compras': async () => ({ Component: (await import('@/features/compras/PaginaCompras')).PaginaCompras }),
   '/compras/:id': async () => ({ Component: (await import('@/features/compras/PaginaCompras')).PaginaCompras }),
   '/orcamento': async () => ({ Component: (await import('@/features/orcamento/PaginaOrcamento')).PaginaOrcamento }),
+  '/sonhos': async () => ({ Component: (await import('@/features/sonhos/PaginaSonhos')).PaginaSonhos }),
   '/terceiros': async () => ({ Component: (await import('@/features/terceiros/PaginaTerceiros')).PaginaTerceiros }),
   '/comparativos': async () => ({
     Component: (await import('@/features/comparativos/PaginaComparativos')).PaginaComparativos,

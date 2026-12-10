@@ -277,6 +277,15 @@ Nota de 0 a 100 (média ponderada de 5 indicadores). Na conta conjunta usa os to
 ## Roadmap
 
 - **Fase 1:** autenticação, questionário, conta conjunta, contas, categorias, lançamentos, cartões, parcelamentos, recorrentes, dashboard, cofrinhos, saúde financeira, comparativos, terceiros e lista de compras ✅
-- **Fase 2:** importação OFX, sonhos.
+- **Fase 2:** importação OFX (em standby).
 - **Fase 3:** investimentos, projetos e empréstimos (amortização), datas comemorativas, patrimônio, relatórios e exclusão de conta com relatório.
 - **Fase 4:** integrações (Open Finance, nota fiscal, B3).
+
+## Sonhos
+
+- Um sonho é um **cofrinho** (`contas.tipo = 'cofrinho'`) com `sonho = true`, descrição e prioridade (1 alta, 2 média, 3 baixa) — migração `0013_sonhos.sql`. Guardar/retirar continuam sendo transferências, então o saldo e o Fundo de Reserva seguem as mesmas regras.
+- **Status:** Começando (sem saldo), Guardando, Atrasado (passou do prazo sem atingir), Pronto para realizar (meta atingida) e Realizado — sempre com ícone + texto.
+- **Simulador** no formulário: "até quando?" (calcula quanto guardar por mês) ou "quanto por mês?" (calcula em quantos meses e a data, último dia do mês).
+- **Planejamento:** soma do que guardar por mês em todos os sonhos com prazo e % da renda; aviso acima de 30%.
+- **Realizar:** lança despesa paga com o dinheiro do cofrinho (até o saldo); se custou mais, o restante sai de uma conta ou cartão escolhido; se sobrou, a sobra é transferida para outra conta. O sonho recebe `concluido_em`, `conquista_valor_cents` e `conquista_nota` e vai para o **mural de conquistas**.
+- Um sonho só pode ser arquivado com saldo zero (para o dinheiro não "sumir").

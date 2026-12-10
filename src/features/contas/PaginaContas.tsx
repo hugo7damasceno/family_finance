@@ -1,5 +1,16 @@
 import { useState } from 'react'
-import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Home, Landmark, PartyPopper, Plus, Trash2, Trophy, Wallet } from 'lucide-react'
+import {
+  ArrowDownToLine,
+  ArrowLeftRight,
+  ArrowUpFromLine,
+  Home,
+  Landmark,
+  PartyPopper,
+  Plus,
+  Trash2,
+  Trophy,
+  Wallet,
+} from 'lucide-react'
 import { useAuth } from '@/auth/auth-context'
 import { Cabecalho } from '@/components/layout/AuthLayout'
 import { BotaoEmDesenvolvimento } from '@/components/EmDesenvolvimento'
@@ -28,6 +39,7 @@ import {
   type DadosConta,
 } from './api'
 import { progressoCofrinho } from './cofrinho'
+import { FormMovimentoCofrinho } from './FormMovimentoCofrinho'
 
 type EstadoModal =
   | { tipo: 'conta'; conta?: Conta; cofrinho: boolean }
@@ -113,7 +125,13 @@ export function PaginaContas() {
           ) : (
             <ul className="mb-6 divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white">
               {contasComuns.map((c) => (
-                <ItemConta key={c.id} conta={c} saldo={saldo(c.id)} casal={casal} onClick={() => setModal({ tipo: 'conta', conta: c, cofrinho: false })} />
+                <ItemConta
+                  key={c.id}
+                  conta={c}
+                  saldo={saldo(c.id)}
+                  casal={casal}
+                  onClick={() => setModal({ tipo: 'conta', conta: c, cofrinho: false })}
+                />
               ))}
             </ul>
           )}
@@ -127,8 +145,8 @@ export function PaginaContas() {
               </p>
               <p className="font-medium text-slate-900">Nenhum cofrinho ainda</p>
               <p className="mx-auto mt-1 max-w-sm text-sm text-slate-600">
-                Separe dinheiro por objetivo: reserva de emergência, viagem, IPVA, troca do carro. Defina uma meta e acompanhe
-                quanto falta.
+                Separe dinheiro por objetivo: reserva de emergência, viagem, IPVA, troca do carro. Defina uma meta e
+                acompanhe quanto falta.
               </p>
               <Button className="mt-4" onClick={() => setModal({ tipo: 'conta', cofrinho: true })}>
                 <Plus className="size-4" aria-hidden /> Criar cofrinho
@@ -176,7 +194,9 @@ export function PaginaContas() {
                             Conquistado em {nomeDoMes(c.concluido_em!.slice(0, 7)).toLowerCase()}
                           </span>
                         </span>
-                        {c.meta_cents && <span className="text-sm font-semibold tabular-nums">{formatarBRL(c.meta_cents)}</span>}
+                        {c.meta_cents && (
+                          <span className="text-sm font-semibold tabular-nums">{formatarBRL(c.meta_cents)}</span>
+                        )}
                       </button>
                     </li>
                   ))}
@@ -189,7 +209,10 @@ export function PaginaContas() {
 
       {arquivadas.length > 0 && (
         <div className="mt-5">
-          <button className="text-sm font-medium text-slate-600 hover:underline" onClick={() => setMostrarArquivadas((v) => !v)}>
+          <button
+            className="text-sm font-medium text-slate-600 hover:underline"
+            onClick={() => setMostrarArquivadas((v) => !v)}
+          >
             {mostrarArquivadas ? 'Ocultar' : 'Mostrar'} arquivadas ({arquivadas.length})
           </button>
           {mostrarArquivadas && (
@@ -239,7 +262,17 @@ export function PaginaContas() {
   )
 }
 
-function ItemConta({ conta, saldo, casal, onClick }: { conta: Conta; saldo: number; casal: boolean; onClick: () => void }) {
+function ItemConta({
+  conta,
+  saldo,
+  casal,
+  onClick,
+}: {
+  conta: Conta
+  saldo: number
+  casal: boolean
+  onClick: () => void
+}) {
   const rotuloTipo = [...TIPOS_CONTA, ...TIPOS_COFRINHO].find((t) => t.valor === conta.tipo)?.rotulo
   return (
     <li>
@@ -279,13 +312,18 @@ function CartaoCofrinho({
   return (
     <Card className="flex flex-col gap-3 p-4">
       <button onClick={onEditar} className="flex items-start gap-3 text-left">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-2xl" aria-hidden>
+        <span
+          className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-2xl"
+          aria-hidden
+        >
           {conta.icone ?? (conta.tipo === 'reserva' ? '🛡️' : '🐷')}
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5 font-medium text-slate-900">
             <span className="truncate">{conta.nome}</span>
-            {casal && conta.escopo === 'casal' && <Home className="size-3.5 shrink-0 text-slate-500" aria-label="Do casal" />}
+            {casal && conta.escopo === 'casal' && (
+              <Home className="size-3.5 shrink-0 text-slate-500" aria-label="Do casal" />
+            )}
           </span>
           <span className="block text-xl font-bold tabular-nums text-slate-900">{formatarBRL(saldo)}</span>
         </span>
@@ -301,7 +339,10 @@ function CartaoCofrinho({
             aria-valuemax={100}
             aria-label={`Progresso da meta de ${conta.nome}`}
           >
-            <div className={cn('h-full rounded-full', p.atingida ? 'bg-emerald-600' : 'bg-brand-600')} style={{ width: `${p.pct}%` }} />
+            <div
+              className={cn('h-full rounded-full', p.atingida ? 'bg-emerald-600' : 'bg-brand-600')}
+              style={{ width: `${p.pct}%` }}
+            />
           </div>
           <p className="mt-1.5 flex justify-between gap-2 text-xs text-slate-600">
             <span>
@@ -311,7 +352,8 @@ function CartaoCofrinho({
           </p>
           {p.atingida ? (
             <p className="mt-1 flex items-center gap-1 text-xs font-medium text-emerald-700">
-              <PartyPopper className="size-3.5" aria-hidden /> Meta atingida! Edite o cofrinho para marcar como conquista.
+              <PartyPopper className="size-3.5" aria-hidden /> Meta atingida! Edite o cofrinho para marcar como
+              conquista.
             </p>
           ) : p.atrasado ? (
             <p className="mt-1 text-xs font-medium text-amber-700">A data da meta já passou.</p>
@@ -326,7 +368,13 @@ function CartaoCofrinho({
       )}
 
       <div className="grid grid-cols-2 gap-2">
-        <Button variante="secundario" className="h-10" onClick={onRetirar} disabled={saldo <= 0} motivo="O cofrinho está sem saldo para retirar.">
+        <Button
+          variante="secundario"
+          className="h-10"
+          onClick={onRetirar}
+          disabled={saldo <= 0}
+          motivo="O cofrinho está sem saldo para retirar."
+        >
           <ArrowUpFromLine className="size-4" aria-hidden /> Retirar
         </Button>
         <Button className="h-10" onClick={onGuardar}>
@@ -436,7 +484,11 @@ function FormConta({
       </Select>
       {cofrinho && (
         <div className="grid grid-cols-2 gap-3">
-          <MoneyInput label="Meta (opcional)" valor={d.meta_cents ?? 0} onChange={(v) => set('meta_cents', v || null)} />
+          <MoneyInput
+            label="Meta (opcional)"
+            valor={d.meta_cents ?? 0}
+            onChange={(v) => set('meta_cents', v || null)}
+          />
           <Input
             label="Até quando (opcional)"
             type="month"
@@ -500,8 +552,8 @@ function FormConta({
       {erro && <Aviso tipo="erro">{erro}</Aviso>}
       {confirmarExclusao && (
         <Aviso tipo="atencao">
-          Os lançamentos ligados a {cofrinho ? 'este cofrinho' : 'esta conta'} serão mantidos, mas ficarão sem conta. Prefira
-          arquivar se houver histórico.
+          Os lançamentos ligados a {cofrinho ? 'este cofrinho' : 'esta conta'} serão mantidos, mas ficarão sem conta.
+          Prefira arquivar se houver histórico.
         </Aviso>
       )}
       <div className="flex gap-3">
@@ -526,97 +578,6 @@ function FormConta({
 }
 
 /** Guardar (conta → cofrinho) ou retirar (cofrinho → conta): é uma transferência. */
-function FormMovimentoCofrinho({
-  cofrinho,
-  direcao,
-  contas,
-  saldo,
-  onConcluir,
-}: {
-  cofrinho: Conta
-  direcao: 'guardar' | 'retirar'
-  contas: Conta[]
-  saldo: (id: string) => number
-  onConcluir: () => void
-}) {
-  const transferir = useTransferir()
-  const p = progressoCofrinho(cofrinho, saldo(cofrinho.id))
-  const comuns = contas.filter((c) => !ehCofrinho(c))
-  const [outraId, setOutraId] = useState((comuns[0] ?? contas[0])?.id ?? '')
-  const [valor, setValor] = useState(direcao === 'guardar' ? (p.porMes ?? 0) : 0)
-  const [data, setData] = useState(hojeISO)
-  const [erro, setErro] = useState<string | null>(null)
-  const outra = contas.find((c) => c.id === outraId)
-
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    if (!outra) return setErro('Cadastre uma conta para movimentar o cofrinho.')
-    if (valor <= 0) return setErro('Informe o valor.')
-    if (direcao === 'retirar' && valor > saldo(cofrinho.id)) return setErro('O valor é maior que o saldo do cofrinho.')
-    const [origem, destino] = direcao === 'guardar' ? [outra, cofrinho] : [cofrinho, outra]
-    try {
-      await transferir.mutateAsync({
-        conta_id: origem.id,
-        conta_destino_id: destino.id,
-        valor_cents: valor,
-        data,
-        descricao: direcao === 'guardar' ? `Guardado em ${cofrinho.nome}` : `Retirado de ${cofrinho.nome}`,
-        escopo: origem.escopo === 'casal' && destino.escopo === 'casal' ? 'casal' : 'individual',
-      })
-      onConcluir()
-    } catch (err) {
-      setErro(traduzirErro(mensagemDeErro(err)))
-    }
-  }
-
-  return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
-      <p className="text-sm text-slate-600">
-        Saldo do cofrinho: <strong className="tabular-nums text-slate-900">{formatarBRL(saldo(cofrinho.id))}</strong>
-      </p>
-      <MoneyInput
-        label={direcao === 'guardar' ? 'Quanto guardar' : 'Quanto retirar'}
-        valor={valor}
-        onChange={setValor}
-        ajuda={direcao === 'guardar' && p.porMes ? `Sugestão para bater a meta no prazo: ${formatarBRL(p.porMes)}` : undefined}
-      />
-      <Select
-        label={direcao === 'guardar' ? 'Sai da conta' : 'Vai para a conta'}
-        value={outraId}
-        onChange={(e) => setOutraId(e.target.value)}
-        ajuda={outra ? `Saldo: ${formatarBRL(saldo(outra.id))}` : undefined}
-      >
-        {comuns.length > 0 && (
-          <optgroup label="Contas">
-            {comuns.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nome}
-              </option>
-            ))}
-          </optgroup>
-        )}
-        {contas.some(ehCofrinho) && (
-          <optgroup label="Outros cofrinhos">
-            {contas.filter(ehCofrinho).map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.icone ? `${c.icone} ` : ''}
-                {c.nome}
-              </option>
-            ))}
-          </optgroup>
-        )}
-      </Select>
-      <Input label="Data" type="date" value={data} onChange={(e) => setData(e.target.value)} />
-      <p className="text-xs text-slate-500">Movimentar cofrinhos não conta como receita nem despesa.</p>
-      {erro && <Aviso tipo="erro">{erro}</Aviso>}
-      <Button type="submit" carregando={transferir.isPending}>
-        {direcao === 'guardar' ? <ArrowDownToLine className="size-4" aria-hidden /> : <ArrowUpFromLine className="size-4" aria-hidden />}
-        {direcao === 'guardar' ? 'Guardar' : 'Retirar'}
-      </Button>
-    </form>
-  )
-}
-
 function FormTransferencia({
   contas,
   saldo,
@@ -658,7 +619,12 @@ function FormTransferencia({
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
-      <Select label="De" value={origem} onChange={(e) => setOrigem(e.target.value)} ajuda={`Saldo: ${formatarBRL(saldo(origem))}`}>
+      <Select
+        label="De"
+        value={origem}
+        onChange={(e) => setOrigem(e.target.value)}
+        ajuda={`Saldo: ${formatarBRL(saldo(origem))}`}
+      >
         {contas.map((c) => (
           <option key={c.id} value={c.id}>
             {rotulo(c)}
